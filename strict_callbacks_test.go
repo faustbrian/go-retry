@@ -614,9 +614,9 @@ func TestDoOperationIsSynchronousConcurrentAndReentrant(t *testing.T) {
 			Sleeper: noOpSleeper{}, Classifier: retry.RetryableClassifier(),
 		})
 		calls := 0
-		outer, err := retry.Do(context.Background(), policy, func(context.Context) (retry.AttemptResult[string], error) {
+		outer, err := retry.Do(context.Background(), policy, func(ctx context.Context) (retry.AttemptResult[string], error) {
 			calls++
-			inner, innerErr := retry.Do(context.Background(), policy, func(context.Context) (retry.AttemptResult[string], error) {
+			inner, innerErr := retry.Do(ctx, policy, func(context.Context) (retry.AttemptResult[string], error) {
 				calls++
 				return retry.AttemptResult[string]{Value: "inner", Outcome: retry.OutcomeKnown}, nil
 			})
