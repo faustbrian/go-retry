@@ -288,7 +288,15 @@ func TestDoAttemptTimeoutAndWorkBudgetErrorsAreSafe(t *testing.T) {
 func TestDoUsesOneDelayHintAndPreservesBudgetCause(t *testing.T) {
 	t.Parallel()
 
-	for _, budgetKind := range []retry.BudgetKind{retry.BudgetElapsed, retry.BudgetSleep, retry.BudgetDeadline} {
+	for _, exhausted := range []struct {
+		kind   retry.BudgetKind
+		reason retry.Reason
+	}{
+		{retry.BudgetElapsed, retry.ReasonElapsedBudget},
+		{retry.BudgetSleep, retry.ReasonSleepBudget},
+		{retry.BudgetDeadline, retry.ReasonDeadlineBudget},
+	} {
+		budgetKind := exhausted.kind
 		for _, historyLimit := range []uint{0, 1} {
 			hinted := &strictHintedError{delay: 3 * time.Second}
 			start := time.Now().Add(time.Hour)
@@ -301,17 +309,19 @@ func TestDoUsesOneDelayHintAndPreservesBudgetCause(t *testing.T) {
 				Classifier:   retry.ClassifyFunc(func(context.Context, error) (retry.Classification, error) { return retry.ClassificationRetryable, nil }),
 				HistoryLimit: historyLimit,
 			}
-			config.MaxElapsed = map[retry.BudgetKind]time.Duration{retry.BudgetElapsed: 2 * time.Second}[budgetKind]
-			config.MaxSleep = map[retry.BudgetKind]time.Duration{retry.BudgetSleep: 2 * time.Second}[budgetKind]
+			if budgetKind == retry.BudgetElapsed {
+				config.MaxElapsed = 2 * time.Second
+			}
+			if budgetKind == retry.BudgetSleep {
+				config.MaxSleep = 2 * time.Second
+			}
 			config.StopBeforeDeadline = budgetKind == retry.BudgetDeadline
 			policy := mustStrictPolicy(t, config)
 			result, err := retry.Do(ctx, policy, func(context.Context) (retry.AttemptResult[string], error) {
 				return retry.AttemptResult[string]{Outcome: retry.OutcomeKnown}, hinted
 			})
 			var budget *retry.BudgetError
-			wantReason := map[retry.BudgetKind]retry.Reason{
-				retry.BudgetElapsed: retry.ReasonElapsedBudget, retry.BudgetSleep: retry.ReasonSleepBudget, retry.BudgetDeadline: retry.ReasonDeadlineBudget,
-			}[budgetKind]
+			wantReason := exhausted.reason
 			wantText := "retry " + string(budgetKind) + " budget exhausted"
 			if hinted.calls != 1 || !errors.As(err, &budget) || budget.Kind != budgetKind || !errors.Is(err, hinted) || err.Error() != wantText || len(err.Error()) > retry.MaxTerminalErrorBytes || result.Value != "" || result.Outcome != retry.OutcomeKnown || result.Retry.Reason != wantReason || result.Retry.FinalDelay != 3*time.Second || len(result.Retry.History) != int(historyLimit) || !equalRetryResult(budget.Result(), result.Retry) {
 				t.Fatalf("kind=%s history=%d calls=%d result=%+v err=%v", budgetKind, historyLimit, hinted.calls, result, err)

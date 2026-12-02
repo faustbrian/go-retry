@@ -219,6 +219,9 @@ func (backoff strictBehaviorBackoff) Delay(_ uint, _ time.Duration, random retry
 		backoff.hook()
 	}
 	if backoff.random {
+		if random == nil {
+			panic("strictBehaviorBackoff received a nil Random")
+		}
 		_ = random.Int64n(1)
 	}
 	return 0

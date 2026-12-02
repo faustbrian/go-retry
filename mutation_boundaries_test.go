@@ -126,9 +126,9 @@ func TestPolicyBoundaryValues(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for delay, want := range map[time.Duration]time.Duration{-1: time.Second, time.Second: time.Second, 2 * time.Second: time.Second} {
-		if got := policy.boundDelay(delay); got != want {
-			t.Fatalf("boundDelay(%s) = %s, want %s", delay, got, want)
+	for _, delay := range []time.Duration{-1, time.Second, 2 * time.Second} {
+		if got := policy.boundDelay(delay); got != time.Second {
+			t.Fatalf("boundDelay(%s) = %s, want %s", delay, got, time.Second)
 		}
 	}
 }

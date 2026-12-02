@@ -104,7 +104,8 @@ func TestObserverCategoricalMappings(t *testing.T) {
 		retry.ReasonAttemptsExhausted: "attempts_exhausted", retry.ReasonCanceled: "canceled",
 		retry.ReasonElapsedBudget: "elapsed_budget", retry.ReasonSleepBudget: "sleep_budget", retry.ReasonDeadlineBudget: "deadline_budget",
 		retry.ReasonAttemptBudget: "attempt_budget", retry.ReasonClassifierFailure: "classifier_failure",
-		retry.ReasonSleeperFailure: "sleeper_failure", retry.ReasonWorkBudget: "work_budget", "hostile": "unknown",
+		retry.ReasonSleeperFailure: "sleeper_failure", retry.ReasonWorkBudget: "work_budget",
+		retry.ReasonOutcomeUnknown: "outcome_unknown", "hostile": "unknown",
 	}
 	for reason, want := range reasons {
 		observation := retry.Observation{Reason: reason}
@@ -168,7 +169,7 @@ func TestObserverSinkIsSynchronousConcurrentAndReentrant(t *testing.T) {
 		handler := &callbackHandler{handle: func(context.Context, slog.Record) error {
 			calls++
 			if calls == 1 {
-				observer.Observe(retry.Observation{Attempt: 2})
+				observer.Observe(retry.Observation{Attempt: 2}) //nolint:contextcheck // retry.Observer.Observe takes no context, so the reentrant call has none to pass.
 			}
 			return nil
 		}}

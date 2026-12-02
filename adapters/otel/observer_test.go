@@ -77,7 +77,8 @@ func TestObserverExactValuesUnitsAndMappings(t *testing.T) {
 		retry.ReasonAttemptsExhausted: "attempts_exhausted", retry.ReasonCanceled: "canceled",
 		retry.ReasonElapsedBudget: "elapsed_budget", retry.ReasonSleepBudget: "sleep_budget", retry.ReasonDeadlineBudget: "deadline_budget",
 		retry.ReasonAttemptBudget: "attempt_budget", retry.ReasonClassifierFailure: "classifier_failure",
-		retry.ReasonSleeperFailure: "sleeper_failure", retry.ReasonWorkBudget: "work_budget", "hostile": "unknown",
+		retry.ReasonSleeperFailure: "sleeper_failure", retry.ReasonWorkBudget: "work_budget",
+		retry.ReasonOutcomeUnknown: "outcome_unknown", "hostile": "unknown",
 	}
 	for reason, want := range reasons {
 		observation := retry.Observation{Attempt: 2, Elapsed: 3 * time.Second, NextDelay: time.Second, Reason: reason}
@@ -146,7 +147,7 @@ func TestObserverInstrumentsAreSynchronousConcurrentReentrantAndPanicTransparent
 		observer = newCallbackObserver(t, func(context.Context, int64, ...metric.AddOption) {
 			calls++
 			if calls == 1 {
-				observer.Observe(retry.Observation{Attempt: 2})
+				observer.Observe(retry.Observation{Attempt: 2}) //nolint:contextcheck // retry.Observer.Observe takes no context, so the reentrant call has none to pass.
 			}
 		})
 		observer.Observe(retry.Observation{Attempt: 1})
