@@ -386,8 +386,8 @@ func TestRetryDelayHintsTheExecutor(t *testing.T) {
 	}
 }
 
-// classifiedError names the embedded field, so the promoted Error, Class and
-// RetryDelay methods all reach carrierError.
+// classifiedError names the embedded field, so carrierError gets the promoted
+// Error method and the unexported method ClassOf reads the class through.
 type classifiedError = outcome.Error
 
 type carrierError struct {
