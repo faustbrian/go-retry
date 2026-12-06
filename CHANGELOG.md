@@ -4,6 +4,8 @@ All notable changes use [Keep a Changelog](https://keepachangelog.com/) style.
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-06
+
 ### Added
 
 - Add the `outcome` package, which classifies failures of calls to an
