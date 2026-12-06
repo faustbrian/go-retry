@@ -70,6 +70,18 @@
         },
         {
           "module_directory": ".",
+          "directory": "outcome",
+          "name": "outcome",
+          "import_path": "github.com/faustbrian/go-retry/v3/outcome",
+          "kind": "public",
+          "production": true,
+          "executable": true,
+          "coverage_required": true,
+          "build_required": true,
+          "build_tags": []
+        },
+        {
+          "module_directory": ".",
           "directory": "retryadapter",
           "name": "retryadapter",
           "import_path": "github.com/faustbrian/go-retry/v3/retryadapter",
@@ -137,6 +149,7 @@
           "github.com/faustbrian/go-retry/v3/adapters/otel": "Use to adapt bounded retry observations to a caller-owned OpenTelemetry meter provider.",
           "github.com/faustbrian/go-retry/v3/adapters/postgres": "Use to classify PostgreSQL and transport failures with strict caller-context precedence.",
           "github.com/faustbrian/go-retry/v3/adapters/slog": "Use to adapt bounded retry observations to caller-owned slog logging.",
+          "github.com/faustbrian/go-retry/v3/outcome": "Use to classify failures of calls to an external party as unknown, not started, rate limited, rejected or unauthorized, with unknown as the fail-safe default.",
           "github.com/faustbrian/go-retry/v3/retryadapter": "Use to classify queue, webhook, filesystem, or object-storage failures through caller-owned predicates."
         },
         "lifecycle_status": "active",

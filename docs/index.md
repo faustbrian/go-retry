@@ -14,6 +14,7 @@ certify every current main revision or a deployed application.
 - [Budgets and cancellation](budgets.md).
 - [Compatibility](compatibility.md).
 - [Composition](composition.md).
+- [Failure classification](outcome.md).
 - [FAQ](faq.md).
 - [Idempotency and ownership](idempotency.md).
 - [Migration](migration.md).

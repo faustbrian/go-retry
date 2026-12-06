@@ -64,6 +64,18 @@
     },
     {
       "module_directory": ".",
+      "directory": "outcome",
+      "name": "outcome",
+      "import_path": "github.com/faustbrian/go-retry/v3/outcome",
+      "kind": "public",
+      "production": true,
+      "executable": true,
+      "coverage_required": true,
+      "build_required": true,
+      "build_tags": []
+    },
+    {
+      "module_directory": ".",
       "directory": "retryadapter",
       "name": "retryadapter",
       "import_path": "github.com/faustbrian/go-retry/v3/retryadapter",

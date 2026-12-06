@@ -23,6 +23,7 @@ api:
         - ./adapters/otel
         - ./adapters/postgres
         - ./adapters/slog
+        - ./outcome
         - ./retryadapter
 operations:
   - module: .
@@ -70,6 +71,11 @@ operations:
       - type: go-test
         packages: ["./adapters/http"]
         fuzz: '^FuzzNewErrorBoundsResponseMetadata$'
+        budget: 2s
+        timeout: 2m
+      - type: go-test
+        packages: ["./outcome"]
+        fuzz: '^FuzzClassOfNeverInventsAClass$'
         budget: 2s
         timeout: 2m
   - module: .

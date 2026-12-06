@@ -4,6 +4,16 @@ All notable changes use [Keep a Changelog](https://keepachangelog.com/) style.
 
 ## [Unreleased]
 
+### Added
+
+- Add the `outcome` package, which classifies failures of calls to an
+  external party as `Unknown`, `NotStarted`, `RateLimited`, `Rejected` or
+  `Unauthorized`. `ClassOf` reads the class back through `%w` wrapping and
+  `errors.Join`, and returns `Unknown` for any unclassified error, so a
+  missing classification never makes a failure permanent. `FromHTTPStatus`
+  maps HTTP error statuses to classes, and `RetryClassifier` and
+  `AttemptOutcome` connect classes to the retry executor.
+
 ## [3.1.0] - 2026-10-29
 
 ### Added

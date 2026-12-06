@@ -84,6 +84,7 @@ optional local mutation and explicit full/release qualification.
 - [Idempotency and ownership](docs/idempotency.md)
 - [Budgets and cancellation](docs/budgets.md)
 - [HTTP and PostgreSQL adapters](docs/adapters.md)
+- [Failure classification](docs/outcome.md)
 - [Rate-limit and circuit-breaker composition](docs/composition.md)
 - [Observability](docs/observability.md)
 - [Migration](docs/migration.md)
@@ -99,6 +100,9 @@ optional local mutation and explicit full/release qualification.
 - `adapters/postgres` classifies PostgreSQL failures with caller-context
   precedence.
 - `adapters/slog` and `adapters/otel` export bounded observations.
+- `outcome` classifies failures of calls to an external party as unknown,
+  not started, rate limited, rejected or unauthorized, with unknown as the
+  fail-safe default.
 - `retryadapter` remains the supported generic predicate adapter for queue,
   webhook, filesystem, and object-storage domains.
 The former `retryhttp`, `retrypgx`, `retrylog` and `retrytelemetry` packages
