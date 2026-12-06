@@ -856,11 +856,13 @@ func (err *Error) Error() string
     Error returns the cause's text. The zero value and a nil *Error have no
     cause and return "outcome: unknown".
 
-func (err *Error) RetryDelay(time.Time) (time.Duration, bool)
-    RetryDelay implements retry.DelayHint. It reports the delay attached by
-    RateLimitedAfter when that delay is positive, so the retry executor waits
-    at least as long as the other party asked; every other Error reports none.
-    The clock time is not used, because the delay is already relative.
+func (err *Error) RetryDelay(now time.Time) (time.Duration, bool)
+    RetryDelay implements retry.DelayHint for RateLimited errors, so the retry
+    executor waits at least as long as the other party asked. It reports the
+    delay attached by RateLimitedAfter when that delay is positive. Otherwise
+    it asks the cause, so a classified status error that carries its own hint,
+    such as an adapters/http Error with Retry-After, keeps it. Every other class
+    reports no delay, even when the cause has one: the outermost class decides.
 
 func (err *Error) Unwrap() error
     Unwrap returns the cause, or nil for the zero value and a nil *Error.

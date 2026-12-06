@@ -5,10 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"testing"
 	"time"
 
 	retry "github.com/faustbrian/go-retry/v3"
+	retryhttp "github.com/faustbrian/go-retry/v3/adapters/http"
 	"github.com/faustbrian/go-retry/v3/outcome"
 )
 
@@ -324,8 +326,8 @@ func TestEmbeddedErrorKeepsItsClass(t *testing.T) {
 	if after, ok := outcome.RetryAfter(err); !ok || after != time.Minute {
 		t.Errorf("RetryAfter(embedded) = %v, %v", after, ok)
 	}
-	if got := outcome.ClassOf(invalidClass{}); got != outcome.Unknown {
-		t.Errorf("ClassOf(invalid Class()) = %v, want Unknown", got)
+	if got := outcome.ClassOf(foreignClass{}); got != outcome.Unknown {
+		t.Errorf("ClassOf(foreign Class()) = %v, want Unknown", got)
 	}
 }
 
@@ -352,12 +354,27 @@ func TestRetryDelayHintsTheExecutor(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	statusErr, err := retryhttp.NewError(
+		http.StatusTooManyRequests,
+		http.Header{"Retry-After": []string{"3"}},
+		nil,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
 	failures := []error{
 		fmt.Errorf("track: %w", outcome.RateLimitedAfter(errors.New("429"), 3*time.Second)),
 		outcome.Classify(outcome.RateLimitedAfter(errors.New("429"), 3*time.Second), outcome.NotStarted),
 		outcome.RateLimitedAfter(errors.New("429"), 0),
+		outcome.Classify(statusErr, outcome.RateLimited),
+		outcome.Classify(statusErr, outcome.FromHTTPStatus(http.StatusTooManyRequests)),
+		outcome.Classify(statusErr, outcome.NotStarted),
+		outcome.Classify(errors.New("429"), outcome.RateLimited),
 	}
-	want := []time.Duration{3 * time.Second, time.Millisecond, time.Millisecond}
+	want := []time.Duration{
+		3 * time.Second, time.Millisecond, time.Millisecond,
+		3 * time.Second, 3 * time.Second, time.Millisecond, time.Millisecond,
+	}
 	for index, failure := range failures {
 		sleeper.delays = nil
 		_, _ = retry.Do(context.Background(), policy, func(context.Context) (retry.AttemptResult[int], error) {
@@ -378,11 +395,13 @@ type carrierError struct {
 	carrier string
 }
 
-type invalidClass struct{}
+// foreignClass has the exported methods of *outcome.Error but is not one, so
+// ClassOf must not trust its class.
+type foreignClass struct{}
 
-func (invalidClass) Error() string                              { return "invalid" }
-func (invalidClass) Class() outcome.Class                       { return outcome.Class(9) }
-func (invalidClass) RetryDelay(time.Time) (time.Duration, bool) { return 0, false }
+func (foreignClass) Error() string                              { return "foreign" }
+func (foreignClass) Class() outcome.Class                       { return outcome.Rejected }
+func (foreignClass) RetryDelay(time.Time) (time.Duration, bool) { return time.Hour, true }
 
 type recordingSleeper struct{ delays []time.Duration }
 

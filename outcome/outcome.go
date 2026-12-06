@@ -17,8 +17,11 @@
 package outcome
 
 import (
+	"errors"
 	"fmt"
 	"time"
+
+	retry "github.com/faustbrian/go-retry/v3"
 )
 
 // Class is the closed set of failure classes. Callers switch over the five
@@ -109,15 +112,33 @@ func (err *Error) Class() Class {
 	return err.class
 }
 
-// RetryDelay implements retry.DelayHint. It reports the delay attached by
-// RateLimitedAfter when that delay is positive, so the retry executor waits at
-// least as long as the other party asked; every other Error reports none.
-// The clock time is not used, because the delay is already relative.
-func (err *Error) RetryDelay(time.Time) (time.Duration, bool) {
-	if err == nil || err.class != RateLimited || err.after <= 0 {
+// RetryDelay implements retry.DelayHint for RateLimited errors, so the retry
+// executor waits at least as long as the other party asked. It reports the
+// delay attached by RateLimitedAfter when that delay is positive. Otherwise it
+// asks the cause, so a classified status error that carries its own hint,
+// such as an adapters/http Error with Retry-After, keeps it. Every other class
+// reports no delay, even when the cause has one: the outermost class decides.
+func (err *Error) RetryDelay(now time.Time) (time.Duration, bool) {
+	if err == nil || err.class != RateLimited {
 		return 0, false
 	}
-	return err.after, true
+	if err.after > 0 {
+		return err.after, true
+	}
+	var hint retry.DelayHint
+	if errors.As(err.cause, &hint) {
+		return hint.RetryDelay(now)
+	}
+	return 0, false
+}
+
+// outcomeDecision reports the class and attached delay for resolve. It is
+// unexported so only *Error, and types that embed it, take part.
+func (err *Error) outcomeDecision() decision {
+	if err == nil {
+		return decision{class: Unknown}
+	}
+	return decision{class: err.class, after: err.after}
 }
 
 // Classify attaches class to err. It returns nil for a nil err, so it can wrap
@@ -172,10 +193,11 @@ type decision struct {
 }
 
 // classified matches *Error and any error that embeds one, so a type built
-// around a classified error keeps its class.
+// around a classified error keeps its class. Its method is unexported, so a
+// foreign type cannot match by accident, and resolve never evaluates a
+// cause's clock-dependent hint.
 type classified interface {
-	Class() Class
-	RetryDelay(time.Time) (time.Duration, bool)
+	outcomeDecision() decision
 }
 
 // resolve walks the chain by hand rather than with errors.As: errors.As would
@@ -185,12 +207,7 @@ func resolve(err error) decision {
 	//nolint:errorlint // Each wrap layer is inspected in order; see above.
 	switch current := err.(type) {
 	case classified:
-		class := current.Class()
-		if !class.Valid() {
-			return decision{class: Unknown}
-		}
-		after, _ := current.RetryDelay(time.Time{})
-		return decision{class: class, after: after}
+		return current.outcomeDecision()
 	case interface{ Unwrap() error }:
 		return resolve(current.Unwrap())
 	case interface{ Unwrap() []error }:

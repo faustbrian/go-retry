@@ -87,7 +87,10 @@ are safe on the zero value and on a nil `*Error`, which read as `Unknown`.
 ## With the retry executor
 
 `*Error` implements `retry.DelayHint`: a `RateLimited` error with a positive
-delay from `RateLimitedAfter` makes the executor wait at least that long.
+delay from `RateLimitedAfter` makes the executor wait at least that long. A
+`RateLimited` error without one passes on its cause's hint, so classifying an
+`adapters/http` error keeps its `Retry-After`. Any other class hides the
+cause's hint, because the outermost class decides.
 
 `RetryClassifier` stops on `Rejected` and `Unauthorized` and retries every
 other class, so an unclassified error is never permanent. Report the
