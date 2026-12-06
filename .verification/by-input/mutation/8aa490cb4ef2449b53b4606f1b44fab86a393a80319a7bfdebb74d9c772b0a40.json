@@ -4,7 +4,7 @@
   "module": ".",
   "package": "outcome",
   "gate": "mutation",
-  "input_digest": "sha256:1e1bb6126c3986092036816a4465212110eb9c81d8fd5a199241bba342f7ee2b",
+  "input_digest": "sha256:8aa490cb4ef2449b53b4606f1b44fab86a393a80319a7bfdebb74d9c772b0a40",
   "verifier_digest": "sha256:390cf4085a0063fe5dcaa29ce942ea4cb8c7876347da90376b65dc8c5c811104",
   "result": "passed",
   "report_digest": "sha256:26991fd3a7d9fcf7d7bf36904d692056e7ec8585803ee27d3b162390b5fb47fc",
@@ -15,5 +15,5 @@
     "GOVERSION": "go1.27.4",
     "gremlins_binary_sha256": "sha256:538440ff7fb389137355e2031c7be74b651a172c85f4918a9e911b59243ea2cf"
   },
-  "completed_at": "2026-12-06T13:34:22.478792Z"
+  "completed_at": "2026-12-06T13:37:34.828545Z"
 }
