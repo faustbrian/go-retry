@@ -175,7 +175,7 @@ func TestFromHTTPStatus(t *testing.T) {
 		425: outcome.Unknown,
 		429: outcome.RateLimited,
 	}
-	for status := 400; status <= 599; status++ {
+	for status := 400; status <= 999; status++ {
 		want, ok := special[status]
 		switch {
 		case ok:
@@ -188,7 +188,7 @@ func TestFromHTTPStatus(t *testing.T) {
 			t.Errorf("FromHTTPStatus(%d) = %v, want %v", status, got, want)
 		}
 	}
-	for _, status := range []int{0, 200, 304, 399, 600} {
+	for _, status := range []int{0, 200, 304, 399, 1000} {
 		assertPanics(t, fmt.Sprintf("outcome: FromHTTPStatus with non-error status %d", status), func() {
 			_ = outcome.FromHTTPStatus(status)
 		})

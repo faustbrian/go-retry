@@ -814,15 +814,18 @@ func FromHTTPStatus(status int) Class
 
       - 429 Too Many Requests is RateLimited.
       - 401 Unauthorized and 403 Forbidden are Unauthorized.
-      - 408 Request Timeout, 409 Conflict, 425 Too Early and every 5xx are
-        Unknown, because the other party may have acted on the request before
-        answering. A 409 to a create can mean the resource already exists.
+      - 408 Request Timeout, 409 Conflict, 425 Too Early, every 5xx and any
+        status from 600 to 999 are Unknown, because the other party may have
+        acted on the request before answering. A 409 to a create can mean the
+        resource already exists, and net/http accepts any three-digit status,
+        so an unregistered one must not panic or read as a rejection.
       - Every other 4xx is Rejected.
 
     A failure before the request was sent has no status; classify it as
-    NotStarted with Classify. A status outside 400-599 panics: it is not an
-    error response, and classifying a success or redirect as a failure is a bug
-    in the caller that would otherwise go unnoticed.
+    NotStarted with Classify. A status below 400 or above 999 panics: below
+    400 it is not an error response, and classifying a success or redirect as a
+    failure is a bug in the caller that would otherwise go unnoticed; above 999
+    no HTTP response carries it.
 
 func (class Class) String() string
     String returns the class name, or "outcome.Class(n)" for an invalid value.

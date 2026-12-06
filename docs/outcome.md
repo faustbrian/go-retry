@@ -48,12 +48,14 @@ if response.StatusCode >= 400 {
 - 401 and 403 are `Unauthorized`.
 - 408, 409 and 425 are `Unknown`, because the party may have acted before
   answering. A 409 to a create can mean the resource already exists.
-- Every 5xx is `Unknown`.
+- Every 5xx, and any status from 600 to 999, is `Unknown`.
 - Every other 4xx is `Rejected`.
 
 A failure before the request is sent has no status and is `NotStarted`.
-`FromHTTPStatus` panics for a status outside 400-599, because classifying a
-success or a redirect as a failure is a caller bug.
+`FromHTTPStatus` panics for a status below 400, because classifying a
+success or a redirect as a failure is a caller bug, and above 999, which no
+HTTP response carries. net/http accepts any three-digit status, so statuses
+from 600 to 999 are `Unknown` rather than a panic.
 
 `RateLimitedAfter` attaches the delay the party asked for, such as a parsed
 `Retry-After` header. The `adapters/http` package parses that header within
