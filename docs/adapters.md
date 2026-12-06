@@ -4,6 +4,10 @@
 [Next: Operations](operations.md)
 
 `adapters/http` recognizes 408, 425, 429, 500, 502, 503, and 504 by default.
+It answers only retry or stop for the executor. The `outcome` package's
+`FromHTTPStatus` maps statuses to failure classes instead, keeping ambiguous
+answers such as 409 and every 5xx `Unknown`; see
+[Failure classification](outcome.md).
 `New` rejects invalid or duplicate status configuration and copies the caller
 slice. `NewError` retains only validated status, at most 128 bytes of the first
 `Retry-After` value, and the exact machine-traversable cause. Its human error

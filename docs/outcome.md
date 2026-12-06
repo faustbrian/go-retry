@@ -46,20 +46,28 @@ if response.StatusCode >= 400 {
 
 - 429 is `RateLimited`.
 - 401 and 403 are `Unauthorized`.
-- 408, 409 and 425 are `Unknown`, because the party may have acted before
-  answering. A 409 to a create can mean the resource already exists.
-- Every 5xx, and any status from 600 to 999, is `Unknown`.
+- 408, 409, 423, 425 and 499 are `Unknown`, because the party may have
+  acted before answering. A 409 to a create can mean the resource already
+  exists, and a 423 or 499 says nothing about the request itself.
+- Every 5xx, and any status from 600 up, is `Unknown`. A status above 599 is
+  remote input, so it must not panic or read as a rejection.
 - Every other 4xx is `Rejected`.
 
 A failure before the request is sent has no status and is `NotStarted`.
-`FromHTTPStatus` panics for a status below 400, because classifying a
-success or a redirect as a failure is a caller bug, and above 999, which no
-HTTP response carries. net/http accepts any three-digit status, so statuses
-from 600 to 999 are `Unknown` rather than a panic.
+`FromHTTPStatus` panics only for a status below 400, because classifying a
+success or a redirect as a failure is a caller bug.
+
+This mapping differs from the `adapters/http` classifier, which serves the
+retry executor directly: it retries 408, 425, 429, 500, 502, 503 and 504 by
+default and treats every other status as permanent, with no `Unknown` class.
+Use `FromHTTPStatus` where a caller must tell an ambiguous outcome from a
+rejection, and `adapters/http` where only retry or stop matters. See
+[HTTP and PostgreSQL adapters](adapters.md).
 
 `RateLimitedAfter` attaches the delay the party asked for, such as a parsed
 `Retry-After` header. The `adapters/http` package parses that header within
-bounded limits.
+bounded limits. A zero delay, from `Retry-After: 0` or a date in the past, is
+`RateLimited` with no delay; only a negative delay panics.
 
 ## Error text
 
@@ -70,7 +78,16 @@ which return fixed text. Those markers sit at the executor boundary, where the
 cause may hold private data. A class is attached deep inside an adapter, whose
 message is the only diagnostic a caller has.
 
+## Embedding
+
+`ClassOf` recognizes any error with the `Class` and `RetryDelay` methods of
+`*Error`, so a type that embeds a `*Error` keeps its class. `Error` methods
+are safe on the zero value and on a nil `*Error`, which read as `Unknown`.
+
 ## With the retry executor
+
+`*Error` implements `retry.DelayHint`: a `RateLimited` error with a positive
+delay from `RateLimitedAfter` makes the executor wait at least that long.
 
 `RetryClassifier` stops on `Rejected` and `Unauthorized` and retries every
 other class, so an unclassified error is never permanent. Report the

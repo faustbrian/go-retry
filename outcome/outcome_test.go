@@ -61,7 +61,7 @@ func TestClassifyKeepsCauseTextAndChain(t *testing.T) {
 			t.Errorf("%v: errors.Is lost the cause", class)
 		}
 		var classified *outcome.Error
-		if !errors.As(err, &classified) || classified.Class() != class || !errors.Is(classified.Unwrap(), cause) || classified.Unwrap().Error() != cause.Error() {
+		if !errors.As(err, &classified) || classified.Class() != class || !errors.Is(classified.Unwrap(), cause) {
 			t.Errorf("%v: errors.As = %#v", class, classified)
 		}
 		if got := outcome.ClassOf(err); got != class {
@@ -141,7 +141,11 @@ func TestRateLimitedAfterReportsTheDelay(t *testing.T) {
 	if after, ok := outcome.RetryAfter(joined); !ok || after != time.Minute {
 		t.Errorf("joined RetryAfter = %v, %v, want the longest delay", after, ok)
 	}
+	if outcome.ClassOf(outcome.RateLimitedAfter(cause, 0)) != outcome.RateLimited {
+		t.Error("RateLimitedAfter(_, 0) is not RateLimited")
+	}
 	noDelay := []error{
+		outcome.RateLimitedAfter(cause, 0),
 		nil,
 		cause,
 		outcome.Classify(cause, outcome.RateLimited),
@@ -156,11 +160,11 @@ func TestRateLimitedAfterReportsTheDelay(t *testing.T) {
 	if outcome.RateLimitedAfter(nil, time.Second) != nil {
 		t.Error("RateLimitedAfter(nil) is not nil")
 	}
-	assertPanics(t, "outcome: RateLimitedAfter with non-positive delay 0s", func() {
-		_ = outcome.RateLimitedAfter(cause, 0)
+	assertPanics(t, "outcome: RateLimitedAfter with negative delay -1ns", func() {
+		_ = outcome.RateLimitedAfter(cause, -1)
 	})
-	assertPanics(t, "outcome: RateLimitedAfter with non-positive delay -1ns", func() {
-		_ = outcome.RateLimitedAfter(nil, -1)
+	assertPanics(t, "outcome: RateLimitedAfter with negative delay -1s", func() {
+		_ = outcome.RateLimitedAfter(nil, -time.Second)
 	})
 }
 
@@ -172,10 +176,12 @@ func TestFromHTTPStatus(t *testing.T) {
 		403: outcome.Unauthorized,
 		408: outcome.Unknown,
 		409: outcome.Unknown,
+		423: outcome.Unknown,
 		425: outcome.Unknown,
+		499: outcome.Unknown,
 		429: outcome.RateLimited,
 	}
-	for status := 400; status <= 999; status++ {
+	for status := 400; status <= 1100; status++ {
 		want, ok := special[status]
 		switch {
 		case ok:
@@ -188,7 +194,12 @@ func TestFromHTTPStatus(t *testing.T) {
 			t.Errorf("FromHTTPStatus(%d) = %v, want %v", status, got, want)
 		}
 	}
-	for _, status := range []int{0, 200, 304, 399, 1000} {
+	for _, status := range []int{600, 999, 1 << 20} {
+		if got := outcome.FromHTTPStatus(status); got != outcome.Unknown {
+			t.Errorf("FromHTTPStatus(%d) = %v, want Unknown", status, got)
+		}
+	}
+	for _, status := range []int{-1, 0, 200, 304, 399} {
 		assertPanics(t, fmt.Sprintf("outcome: FromHTTPStatus with non-error status %d", status), func() {
 			_ = outcome.FromHTTPStatus(status)
 		})
@@ -280,4 +291,102 @@ func assertPanics(t *testing.T, want string, call func()) {
 		}
 	}()
 	call()
+}
+
+func TestErrorZeroValueAndNilAreUnknown(t *testing.T) {
+	t.Parallel()
+
+	var typedNil *outcome.Error
+	for name, err := range map[string]*outcome.Error{"zero": {}, "nil": typedNil} {
+		if err.Error() != "outcome: unknown" || err.Unwrap() != nil || err.Class() != outcome.Unknown {
+			t.Errorf("%s: Error %q, Unwrap %v, Class %v", name, err.Error(), err.Unwrap(), err.Class())
+		}
+		if delay, ok := err.RetryDelay(time.Time{}); ok || delay != 0 {
+			t.Errorf("%s: RetryDelay = %v, %v", name, delay, ok)
+		}
+		if got := outcome.ClassOf(err); got != outcome.Unknown {
+			t.Errorf("%s: ClassOf = %v", name, got)
+		}
+	}
+}
+
+func TestEmbeddedErrorKeepsItsClass(t *testing.T) {
+	t.Parallel()
+
+	var classified *outcome.Error
+	if !errors.As(outcome.RateLimitedAfter(errors.New("429"), time.Minute), &classified) {
+		t.Fatal("RateLimitedAfter did not return an *outcome.Error")
+	}
+	err := fmt.Errorf("carrier: %w", carrierError{classifiedError: classified, carrier: "posti"})
+	if got := outcome.ClassOf(err); got != outcome.RateLimited {
+		t.Errorf("ClassOf(embedded) = %v, want RateLimited", got)
+	}
+	if after, ok := outcome.RetryAfter(err); !ok || after != time.Minute {
+		t.Errorf("RetryAfter(embedded) = %v, %v", after, ok)
+	}
+	if got := outcome.ClassOf(invalidClass{}); got != outcome.Unknown {
+		t.Errorf("ClassOf(invalid Class()) = %v, want Unknown", got)
+	}
+}
+
+func TestRetryDelayHintsTheExecutor(t *testing.T) {
+	t.Parallel()
+
+	var classified *outcome.Error
+	_ = errors.As(outcome.RateLimitedAfter(errors.New("429"), 3*time.Second), &classified)
+	if delay, ok := classified.RetryDelay(time.Now()); !ok || delay != 3*time.Second {
+		t.Fatalf("RetryDelay = %v, %v", delay, ok)
+	}
+	var zeroDelay *outcome.Error
+	_ = errors.As(outcome.RateLimitedAfter(errors.New("429"), 0), &zeroDelay)
+	if delay, ok := zeroDelay.RetryDelay(time.Now()); ok || delay != 0 {
+		t.Fatalf("zero-delay RetryDelay = %v, %v, want no hint", delay, ok)
+	}
+	var _ retry.DelayHint = classified
+	sleeper := &recordingSleeper{}
+	policy, err := retry.NewPolicy(retry.Config{
+		Backoff: retry.Constant(time.Millisecond), MaxAttempts: 2,
+		Clock: retry.SystemClock{}, Sleeper: sleeper,
+		Classifier: outcome.RetryClassifier(), HistoryLimit: 2,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	failures := []error{
+		fmt.Errorf("track: %w", outcome.RateLimitedAfter(errors.New("429"), 3*time.Second)),
+		outcome.Classify(outcome.RateLimitedAfter(errors.New("429"), 3*time.Second), outcome.NotStarted),
+		outcome.RateLimitedAfter(errors.New("429"), 0),
+	}
+	want := []time.Duration{3 * time.Second, time.Millisecond, time.Millisecond}
+	for index, failure := range failures {
+		sleeper.delays = nil
+		_, _ = retry.Do(context.Background(), policy, func(context.Context) (retry.AttemptResult[int], error) {
+			return retry.AttemptResult[int]{Outcome: retry.OutcomeKnown}, failure
+		})
+		if len(sleeper.delays) != 1 || sleeper.delays[0] != want[index] {
+			t.Errorf("case %d: slept %v, want [%v]", index, sleeper.delays, want[index])
+		}
+	}
+}
+
+// classifiedError names the embedded field, so the promoted Error, Class and
+// RetryDelay methods all reach carrierError.
+type classifiedError = outcome.Error
+
+type carrierError struct {
+	*classifiedError
+	carrier string
+}
+
+type invalidClass struct{}
+
+func (invalidClass) Error() string                              { return "invalid" }
+func (invalidClass) Class() outcome.Class                       { return outcome.Class(9) }
+func (invalidClass) RetryDelay(time.Time) (time.Duration, bool) { return 0, false }
+
+type recordingSleeper struct{ delays []time.Duration }
+
+func (sleeper *recordingSleeper) Sleep(_ context.Context, delay time.Duration) error {
+	sleeper.delays = append(sleeper.delays, delay)
+	return nil
 }

@@ -754,9 +754,10 @@ func Classify(err error, class Class) error
 
 func RateLimitedAfter(err error, after time.Duration) error
     RateLimitedAfter classifies err as RateLimited with the delay the other
-    party asked for, such as a parsed Retry-After header. It returns nil for a
-    nil err. A delay that is not positive panics, because it is a parsing bug in
-    the caller; use Classify(err, RateLimited) when there is no delay.
+    party asked for, such as a parsed Retry-After header. A zero delay,
+    from Retry-After: 0 or a date in the past, is RateLimited with no delay.
+    It returns nil for a nil err. A negative delay panics, because it is a
+    parsing bug in the caller.
 
 func RetryAfter(err error) (time.Duration, bool)
     RetryAfter returns the delay attached by RateLimitedAfter when err is
@@ -814,18 +815,22 @@ func FromHTTPStatus(status int) Class
 
       - 429 Too Many Requests is RateLimited.
       - 401 Unauthorized and 403 Forbidden are Unauthorized.
-      - 408 Request Timeout, 409 Conflict, 425 Too Early, every 5xx and any
-        status from 600 to 999 are Unknown, because the other party may have
-        acted on the request before answering. A 409 to a create can mean the
-        resource already exists, and net/http accepts any three-digit status,
-        so an unregistered one must not panic or read as a rejection.
+      - 408 Request Timeout, 409 Conflict, 423 Locked, 425 Too Early, 499 Client
+        Closed Request, every 5xx and any status from 600 up are Unknown,
+        because the other party may have acted on the request before answering.
+        A 409 to a create can mean the resource already exists, a 423 or 499
+        says nothing about the request itself, and a status above 599 is remote
+        input that must not panic or read as a rejection.
       - Every other 4xx is Rejected.
 
     A failure before the request was sent has no status; classify it as
-    NotStarted with Classify. A status below 400 or above 999 panics: below
-    400 it is not an error response, and classifying a success or redirect as a
-    failure is a bug in the caller that would otherwise go unnoticed; above 999
-    no HTTP response carries it.
+    NotStarted with Classify. A status below 400 panics: it is not an error
+    response, and classifying a success or redirect as a failure is a bug in the
+    caller that would otherwise go unnoticed.
+
+    The adapters/http package classifies for the retry executor instead:
+    it retries 408, 425, 429, 500, 502, 503 and 504 by default and treats every
+    other status as permanent, without the Unknown class.
 
 func (class Class) String() string
     String returns the class name, or "outcome.Class(n)" for an invalid value.
@@ -844,13 +849,21 @@ type Error struct {
     deep inside an adapter whose message is the only diagnostic.
 
 func (err *Error) Class() Class
-    Class returns the attached class.
+    Class returns the attached class. The zero value and a nil *Error are
+    Unknown, the fail-safe class.
 
 func (err *Error) Error() string
-    Error returns the cause's text.
+    Error returns the cause's text. The zero value and a nil *Error have no
+    cause and return "outcome: unknown".
+
+func (err *Error) RetryDelay(time.Time) (time.Duration, bool)
+    RetryDelay implements retry.DelayHint. It reports the delay attached by
+    RateLimitedAfter when that delay is positive, so the retry executor waits
+    at least as long as the other party asked; every other Error reports none.
+    The clock time is not used, because the delay is already relative.
 
 func (err *Error) Unwrap() error
-    Unwrap returns the cause.
+    Unwrap returns the cause, or nil for the zero value and a nil *Error.
 
 package retryadapter // import "github.com/faustbrian/go-retry/v3/retryadapter"
 

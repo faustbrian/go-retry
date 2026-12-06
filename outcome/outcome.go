@@ -83,14 +83,42 @@ type Error struct {
 	cause error
 }
 
-// Error returns the cause's text.
-func (err *Error) Error() string { return err.cause.Error() }
+// Error returns the cause's text. The zero value and a nil *Error have no
+// cause and return "outcome: unknown".
+func (err *Error) Error() string {
+	if err == nil || err.cause == nil {
+		return "outcome: unknown"
+	}
+	return err.cause.Error()
+}
 
-// Unwrap returns the cause.
-func (err *Error) Unwrap() error { return err.cause }
+// Unwrap returns the cause, or nil for the zero value and a nil *Error.
+func (err *Error) Unwrap() error {
+	if err == nil {
+		return nil
+	}
+	return err.cause
+}
 
-// Class returns the attached class.
-func (err *Error) Class() Class { return err.class }
+// Class returns the attached class. The zero value and a nil *Error are
+// Unknown, the fail-safe class.
+func (err *Error) Class() Class {
+	if err == nil {
+		return Unknown
+	}
+	return err.class
+}
+
+// RetryDelay implements retry.DelayHint. It reports the delay attached by
+// RateLimitedAfter when that delay is positive, so the retry executor waits at
+// least as long as the other party asked; every other Error reports none.
+// The clock time is not used, because the delay is already relative.
+func (err *Error) RetryDelay(time.Time) (time.Duration, bool) {
+	if err == nil || err.class != RateLimited || err.after <= 0 {
+		return 0, false
+	}
+	return err.after, true
+}
 
 // Classify attaches class to err. It returns nil for a nil err, so it can wrap
 // a call's error directly. An invalid class panics: it can only come from a
@@ -107,12 +135,13 @@ func Classify(err error, class Class) error {
 }
 
 // RateLimitedAfter classifies err as RateLimited with the delay the other
-// party asked for, such as a parsed Retry-After header. It returns nil for a
-// nil err. A delay that is not positive panics, because it is a parsing bug
-// in the caller; use Classify(err, RateLimited) when there is no delay.
+// party asked for, such as a parsed Retry-After header. A zero delay, from
+// Retry-After: 0 or a date in the past, is RateLimited with no delay. It
+// returns nil for a nil err. A negative delay panics, because it is a parsing
+// bug in the caller.
 func RateLimitedAfter(err error, after time.Duration) error {
-	if after <= 0 {
-		panic(fmt.Sprintf("outcome: RateLimitedAfter with non-positive delay %v", after))
+	if after < 0 {
+		panic(fmt.Sprintf("outcome: RateLimitedAfter with negative delay %v", after))
 	}
 	if err == nil {
 		return nil
@@ -142,14 +171,26 @@ type decision struct {
 	after time.Duration
 }
 
+// classified matches *Error and any error that embeds one, so a type built
+// around a classified error keeps its class.
+type classified interface {
+	Class() Class
+	RetryDelay(time.Time) (time.Duration, bool)
+}
+
 // resolve walks the chain by hand rather than with errors.As: errors.As would
 // take the first classified error depth-first, so a join whose other parts are
 // unclassified would read as classified instead of Unknown.
 func resolve(err error) decision {
 	//nolint:errorlint // Each wrap layer is inspected in order; see above.
 	switch current := err.(type) {
-	case *Error:
-		return decision{class: current.class, after: current.after}
+	case classified:
+		class := current.Class()
+		if !class.Valid() {
+			return decision{class: Unknown}
+		}
+		after, _ := current.RetryDelay(time.Time{})
+		return decision{class: class, after: after}
 	case interface{ Unwrap() error }:
 		return resolve(current.Unwrap())
 	case interface{ Unwrap() []error }:
