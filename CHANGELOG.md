@@ -4,6 +4,13 @@ All notable changes use [Keep a Changelog](https://keepachangelog.com/) style.
 
 ## [Unreleased]
 
+### Changed
+
+- Move the cenkalti/backoff and avast/retry-go comparison benchmarks into the
+  non-releasable `benchmarks/comparison` module. The retry module no longer
+  requires either library, so consumers no longer get them in their module
+  graph. No import path or API changes.
+
 ## [3.2.0] - 2026-12-06
 
 ### Added
