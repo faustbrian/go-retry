@@ -108,8 +108,6 @@
       ],
       "reverse_owned_dependencies": [],
       "external_runtime_dependencies": [
-        "github.com/avast/retry-go/v4",
-        "github.com/cenkalti/backoff/v5",
         "github.com/jackc/pgx/v5",
         "go.opentelemetry.io/otel",
         "go.opentelemetry.io/otel/metric",
@@ -231,6 +229,53 @@
         "lint": true,
         "mutation": true,
         "race": true,
+        "security": true,
+        "tests": true
+      }
+    },
+    {
+      "directory": "benchmarks/comparison",
+      "module_path": "github.com/faustbrian/go-retry/benchmarks/comparison",
+      "go_version": "1.27.0",
+      "packages": [],
+      "purpose": "This non-releasable module isolates comparison dependencies from the public retry module. It benchmarks a single successful execution in go-retry, cenkalti/backoff and avast/retry-go.",
+      "lifecycle": "internal",
+      "kind": "benchmark harness",
+      "releasable": false,
+      "family": "resilience",
+      "family_label": "Resilience",
+      "family_description": "Explicit admission, isolation, retry, amplification, and failure policies.",
+      "family_order": 5,
+      "version": "unreleased",
+      "tag_prefix": "benchmarks/comparison/v",
+      "owned_dependencies": [
+        "github.com/faustbrian/go-retry/v3"
+      ],
+      "reverse_owned_dependencies": [],
+      "external_runtime_dependencies": [
+        "github.com/avast/retry-go/v4",
+        "github.com/cenkalti/backoff/v5"
+      ],
+      "required_services": [],
+      "build_tags": [],
+      "test_tags": [],
+      "interoperability_tools": [],
+      "specifications": [],
+      "conformance_corpora": [],
+      "provenance": [],
+      "goal_files": [],
+      "goal_status": "not-applicable",
+      "goal_evidence": [],
+      "gates": {
+        "api_compatibility": false,
+        "benchmarks": false,
+        "conformance": false,
+        "coverage": false,
+        "documentation": true,
+        "fuzz": false,
+        "lint": true,
+        "mutation": false,
+        "race": false,
         "security": true,
         "tests": true
       }
