@@ -8,9 +8,9 @@ import (
 )
 
 // BenchmarkSuccessfulExecution measures a single successful callback, not full
-// retry/composition semantics. The cenkalti/backoff and avast/retry-go
-// comparisons live in the benchmarks/comparison module. The retry policy is constructed outside the timed
-// sub-benchmark, not on each iteration.
+// retry/composition semantics. The retry policy is constructed outside the
+// timed sub-benchmark, not on each iteration. The cenkalti/backoff and
+// avast/retry-go comparisons live in the benchmarks/comparison module.
 func BenchmarkSuccessfulExecution(b *testing.B) {
 	policy, err := retry.NewPolicy(retry.Config{
 		Backoff: retry.Constant(0), MaxAttempts: 1,
