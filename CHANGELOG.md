@@ -4,6 +4,8 @@ All notable changes use [Keep a Changelog](https://keepachangelog.com/) style.
 
 ## [Unreleased]
 
+## [3.2.1] - 2026-12-15
+
 ### Changed
 
 - Move the cenkalti/backoff and avast/retry-go comparison benchmarks into the
@@ -230,7 +232,9 @@ All notable changes use [Keep a Changelog](https://keepachangelog.com/) style.
 - Coverage, fuzz, race, leak, mutation, API, documentation, and benchmark
   gates.
 
-[Unreleased]: https://github.com/faustbrian/go-retry/compare/v3.1.0...HEAD
+[Unreleased]: https://github.com/faustbrian/go-retry/compare/v3.2.1...HEAD
+[3.2.1]: https://github.com/faustbrian/go-retry/compare/v3.2.0...v3.2.1
+[3.2.0]: https://github.com/faustbrian/go-retry/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/faustbrian/go-retry/compare/v3.0.0...v3.1.0
 [2.0.0]: https://github.com/faustbrian/go-retry/compare/v1.1.0...v2.0.0
 [1.1.0]: https://github.com/faustbrian/go-retry/compare/v1.0.0...v1.1.0

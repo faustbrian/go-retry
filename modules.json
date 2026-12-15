@@ -101,7 +101,7 @@
       "family_label": "Resilience",
       "family_description": "Explicit admission, isolation, retry, amplification, and failure policies.",
       "family_order": 5,
-      "version": "3.0.0",
+      "version": "3.2.1",
       "tag_prefix": "v",
       "owned_dependencies": [
         "github.com/faustbrian/go-resilience/v2"
