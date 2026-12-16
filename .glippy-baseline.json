@@ -2,6 +2,13 @@
   "schema_version": 2,
   "entries": [
     {
+      "rule_id": "context/no-background",
+      "path": "adapters/otel/observer.go",
+      "message_key": "nobackground",
+      "source_fingerprint": "8ea52d3aa54dd0771c411c4e121aba59096ace803c2d4f147025e7a3df95f58b",
+      "count": 1
+    },
+    {
       "rule_id": "missing-enum-switch-case",
       "path": "adapters/otel/observer.go",
       "message_key": "missing-cases",
@@ -13,6 +20,13 @@
       "path": "adapters/postgres/classifier.go",
       "message_key": "missing-cases",
       "source_fingerprint": "f89518e82a6a29cf78c94918b152294c5d64edc2243db3da8ce5bdecf8785ceb",
+      "count": 1
+    },
+    {
+      "rule_id": "context/no-background",
+      "path": "adapters/slog/observer.go",
+      "message_key": "nobackground",
+      "source_fingerprint": "8ea52d3aa54dd0771c411c4e121aba59096ace803c2d4f147025e7a3df95f58b",
       "count": 1
     },
     {
@@ -34,6 +48,27 @@
       "path": "leak_test.go",
       "message_key": "defer-in-loop",
       "source_fingerprint": "ae72dface03b3aff7ec75cda7a27ecdaf780c326e368b71b79bab83a82c97059",
+      "count": 1
+    },
+    {
+      "rule_id": "lifecycle/no-process-control",
+      "path": "outcome/http.go",
+      "message_key": "noprocesscontrol",
+      "source_fingerprint": "9c0f6ddb5cb81c4be24947698f8873bf5c0da5802e8ebf6170504a474bc75066",
+      "count": 1
+    },
+    {
+      "rule_id": "lifecycle/no-process-control",
+      "path": "outcome/outcome.go",
+      "message_key": "noprocesscontrol",
+      "source_fingerprint": "861fec1160c20d4348e5672c4d357f648aea70920024266cad8e919994b09c03",
+      "count": 1
+    },
+    {
+      "rule_id": "lifecycle/no-process-control",
+      "path": "outcome/outcome.go",
+      "message_key": "noprocesscontrol",
+      "source_fingerprint": "9069c6a26d3c89c716191751a206703874c8ede03d924ba84d0f27fa577efca9",
       "count": 1
     },
     {
