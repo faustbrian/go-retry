@@ -1,0 +1,75 @@
+{
+  "schema_version": 2,
+  "entries": [
+    {
+      "rule_id": "missing-enum-switch-case",
+      "path": "adapters/otel/observer.go",
+      "message_key": "missing-cases",
+      "source_fingerprint": "71b262e96a55f8f32169797ba17e29b7024021684c09e7b8a473b13d7d92fe35",
+      "count": 1
+    },
+    {
+      "rule_id": "missing-enum-switch-case",
+      "path": "adapters/postgres/classifier.go",
+      "message_key": "missing-cases",
+      "source_fingerprint": "f89518e82a6a29cf78c94918b152294c5d64edc2243db3da8ce5bdecf8785ceb",
+      "count": 1
+    },
+    {
+      "rule_id": "nil-flow",
+      "path": "contract_test.go",
+      "message_key": "nil-method-call",
+      "source_fingerprint": "290e612918ccd3e88f5b991208d52d8d990a92e32746ca6fe59ec0bf4cb0cbf4",
+      "count": 1
+    },
+    {
+      "rule_id": "nil-flow",
+      "path": "execution_edge_test.go",
+      "message_key": "nil-method-call",
+      "source_fingerprint": "9935214812ed034180b2aa5ca884b9f542fd914f680fb97408e27ff47127c2f8",
+      "count": 1
+    },
+    {
+      "rule_id": "defer-in-loop",
+      "path": "leak_test.go",
+      "message_key": "defer-in-loop",
+      "source_fingerprint": "ae72dface03b3aff7ec75cda7a27ecdaf780c326e368b71b79bab83a82c97059",
+      "count": 1
+    },
+    {
+      "rule_id": "nil-error-wrap",
+      "path": "outcome/outcome_test.go",
+      "message_key": "nil-error-wrap",
+      "source_fingerprint": "a1176cb2baa5cb720e7efc015bb51aedddf7d976bfcfded268f4a8ef5cf218d2",
+      "count": 1
+    },
+    {
+      "rule_id": "resource-not-closed",
+      "path": "resilience_budget_test.go",
+      "message_key": "resource-not-closed",
+      "source_fingerprint": "facddf72cf8aada03c9433d87b3251e53f70e0f036d6a8a97f1d0478ac191a8a",
+      "count": 1
+    },
+    {
+      "rule_id": "resource-not-closed",
+      "path": "resilience_v2_composition_test.go",
+      "message_key": "resource-not-closed",
+      "source_fingerprint": "c213617f9b6d86fe0abfdd32bb4aefb3dc65007ab871a68d1b96310c72728700",
+      "count": 1
+    },
+    {
+      "rule_id": "resource-not-closed",
+      "path": "resilience_v2_composition_test.go",
+      "message_key": "resource-not-closed",
+      "source_fingerprint": "c432df1805dded16983dabfa2b47374a80e27009bd7d57725aff01e70b531697",
+      "count": 1
+    },
+    {
+      "rule_id": "defer-in-loop",
+      "path": "strict_callbacks_test.go",
+      "message_key": "defer-in-loop",
+      "source_fingerprint": "c1766c72aa69bdb1572d7da3bc7f1bcabbbc39a3926d4523896e4122404236f4",
+      "count": 1
+    }
+  ]
+}
