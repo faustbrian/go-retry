@@ -72,11 +72,9 @@ examples, operational constraints, and contributor references.
 
 ## Development
 
-Start with `go test ./...` or a focused package/test selector. `make check` and
-`make ci` use bounded checks with the public verifier declared in `.golib.yaml`,
-including the named concurrency/lifecycle race assertions. See
-[contributor verification](CONTRIBUTING.md#verification) for focused fuzzing,
-optional local mutation and explicit full/release qualification.
+Start with `go test ./...` or a focused package/test selector.
+`scripts/check.sh` runs the same checks as CI. See
+[contributor verification](CONTRIBUTING.md#verification) for focused fuzzing.
 
 ## Documentation
 
@@ -112,10 +110,6 @@ not a legacy alias.
 Use this module when one caller explicitly owns a finite retry policy and the
 replay decision. Do not use it to infer idempotency, hide driver retries, or
 apply one implicit resilience stack across unrelated operations.
-
-For ecosystem-wide selection and ownership guidance, see the versioned
-[Golib ecosystem index](https://github.com/faustbrian/go-library-tools/blob/v1.8.4/docs/ecosystem/README.md)
-and its [Resilience family](https://github.com/faustbrian/go-library-tools/blob/v1.8.4/docs/ecosystem/design-language.md#package-families-and-selection).
 
 ## Boundaries
 

@@ -17,8 +17,8 @@ pgx and OpenTelemetry code enter only through adapters, although the root module
 bundles their dependencies. No module extraction or global resilience stack is
 implied by this change.
 
-`api/baseline-v3.txt` records the current public API. Generating and checking a
-new-major baseline establishes the v3 surface, not compatibility with v2.
+CI compares the exported API with the pull request's base using apidiff; that
+comparison covers changes within v3, not compatibility with v2.
 Changes within v3 follow semantic versioning and require appropriate migration
 and changelog entries. Native package/module checks and actual published consumer
 compilation establish source composition, not production rollout.
