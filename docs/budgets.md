@@ -18,10 +18,13 @@ With `Do`, cancellation before dispatch returns `ContextError` with
 `OutcomeUnknown`. A complete known callback result wins a cancellation race.
 Context errors expose only normalized `context.Canceled` or
 `context.DeadlineExceeded`, never a custom cancellation or sleeper message.
-To report what failed before the stop, set `HistoryLimit` to at least 1:
-`ContextError.Result().History` then ends with the last classified operation
-error, which `errors.As` can inspect. It is empty when cancellation came before
-any classified failure.
+To report what failed before the stop, set `HistoryLimit`. In
+`ContextError.Result().History`, or `ExecutionResult.Retry.History`, the last
+entry with a non-nil `Err` is the last classified failure, which `errors.As`
+can inspect. When `Outcome()` is `OutcomeUnknown`, the final entry records that
+attempt with a nil `Err` and its error is not kept, so keeping an earlier
+classified failure then needs a `HistoryLimit` of at least 2. History is empty
+only for `OutcomeNotDispatched`.
 Policy elapsed or attempt deadlines return bounded `BudgetError` values. Delay
 that cannot fit the remaining elapsed or sleep budget is rejected before
 sleeping.

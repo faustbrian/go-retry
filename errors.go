@@ -142,10 +142,13 @@ const (
 
 // ContextError reports a normalized cancellation or deadline boundary without
 // retaining an arbitrary cancellation, sleeper, or operation cause. Its Error
-// text and Unwrap carry only the context category. With Config.HistoryLimit
-// of at least 1, Result().History ends with the last classified operation
-// error recorded before the stop, so a caller can report what failed; the
-// history is empty when cancellation came before any classified failure.
+// text and Unwrap carry only the context category. To report what failed
+// before the stop, set Config.HistoryLimit: the last entry of Result().History
+// (or ExecutionResult.Retry.History) with a non-nil Err is the last classified
+// failure. When Outcome() is OutcomeUnknown, the final entry records that
+// attempt with a nil Err and its error is not kept, so keeping an earlier
+// classified failure then needs a HistoryLimit of at least 2. History is empty
+// only for OutcomeNotDispatched.
 type ContextError struct {
 	kind    error
 	outcome Outcome
