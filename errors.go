@@ -141,7 +141,11 @@ const (
 )
 
 // ContextError reports a normalized cancellation or deadline boundary without
-// retaining an arbitrary cancellation, sleeper, or operation cause.
+// retaining an arbitrary cancellation, sleeper, or operation cause. Its Error
+// text and Unwrap carry only the context category. With Config.HistoryLimit
+// of at least 1, Result().History ends with the last classified operation
+// error recorded before the stop, so a caller can report what failed; the
+// history is empty when cancellation came before any classified failure.
 type ContextError struct {
 	kind    error
 	outcome Outcome
